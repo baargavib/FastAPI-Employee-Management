@@ -1,30 +1,33 @@
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 
-connection_url = URL.create(
+connection_string = URL.create(
     "mssql+pyodbc",
-    host="localhost",
-    database="EmployeeManagementDB",
     query={
-        "driver": "ODBC Driver 18 for SQL Server",
-        "TrustServerCertificate": "yes"
+        "odbc_connect": (
+            "DRIVER={ODBC Driver 17 for SQL Server};"
+            "SERVER=localhost;"
+            "DATABASE=EmployeeManagementDB;"
+            "Trusted_Connection=yes;"
+            "TrustServerCertificate=yes;"
+        )
     }
 )
 
 engine = create_engine(
-    connection_url,
-    pool_pre_ping=True
+    connection_string,
+    echo=True
 )
 
-# Create database sessions
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
     bind=engine
 )
 
-# Provide database session to API endpoints
+Base = declarative_base()
+
 def get_db():
     db = SessionLocal()
     try:
