@@ -1,0 +1,4 @@
+.env
+__pycache__/
+*.py[cod]
+generated_employee_credentials.csv

@@ -1,122 +1,112 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+
+import { useState } from "react";
+import api from "./api";
+import "./App.css";
 
 function App() {
-  const [count, setCount] = useState(0)
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    const [message, setMessage] = useState("");
+    const [currentUser, setCurrentUser] = useState(null);
+    const [loading, setLoading] = useState(false);
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    // LOGIN
+    const handleLogin = async (e) => {
+        e.preventDefault();
 
-      <div className="ticks"></div>
+        setLoading(true);
+        setMessage("");
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        try {
+            const response = await api.post("/users/login", {
+                username: username,
+                password: password
+            });
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+            const token = response.data.access_token;
+
+            localStorage.setItem("access_token", token);
+
+            // Get logged-in user's profile
+            const profileResponse = await api.get("/users/me");
+
+            setCurrentUser(profileResponse.data);
+            setMessage("Login successful!");
+
+        } catch (error) {
+            localStorage.removeItem("access_token");
+
+            setCurrentUser(null);
+
+            setMessage(
+                error.response?.data?.detail ||
+                "Unable to connect to server"
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // LOGOUT
+    const handleLogout = () => {
+        localStorage.removeItem("access_token");
+        setCurrentUser(null);
+        setUsername("");
+        setPassword("");
+        setMessage("Logged out successfully");
+    };
+
+    return (
+        <div style={{ padding: "40px", maxWidth: "450px", margin: "auto" }}>
+            <h1>Employee Management System</h1>
+
+            {!currentUser ? (
+                <form onSubmit={handleLogin}>
+                    <h2>Login</h2>
+
+                    <div>
+                        <label>Username</label>
+                        <input
+                            type="text"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <br />
+
+                    <div>
+                        <label>Password</label>
+                        <input
+                            type="password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                        />
+                    </div>
+
+                    <br />
+
+                    <button type="submit" disabled={loading}>
+                        {loading ? "Logging in..." : "Login"}
+                    </button>
+                </form>
+            ) : (
+                <div>
+                    <h2>Welcome, {currentUser.username}!</h2>
+
+                    <p>Email: {currentUser.email}</p>
+
+                    <button onClick={handleLogout}>
+                        Logout
+                    </button>
+                </div>
+            )}
+
+            <p>{message}</p>
+        </div>
+    );
 }
 
-export default App
+export default App;
