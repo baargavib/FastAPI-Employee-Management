@@ -1,3 +1,4 @@
+import math
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
@@ -7,6 +8,14 @@ from app.database import get_db
 from app.models import EmployeeModel
 from app.schemas import EmployeeCreate, EmployeeResponse
 from app.auth import require_permission
+from app.schemas import (
+    EmployeeCreate,
+    EmployeeResponse,
+    EmployeePaginatedResponse
+)
+
+from fastapi import Query
+
 router = APIRouter(
     prefix="/employees",
     tags=["Employees"]
@@ -14,13 +23,48 @@ router = APIRouter(
 
 
 # GET - All employees
-@router.get("/", response_model=list[EmployeeResponse])
-def get_employees(
-    db: Session = Depends(get_db),
-    current_user = Depends(require_permission("employee.view"))
-):
-    return db.query(EmployeeModel).all()
 
+@router.get("/", response_model=EmployeePaginatedResponse)
+def get_employees(
+    page: int = Query(1, ge=1),
+    limit: int = Query(10, ge=1, le=100),
+    department: str | None = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_permission("employee.view"))
+):
+    skip = (page - 1) * limit
+
+    # Start with all employees
+    query = db.query(EmployeeModel)
+
+    # Apply department filter
+    if department:
+        query = query.filter(
+            EmployeeModel.department == department
+        )
+
+    # Count filtered employees
+    total_records = query.count()
+
+    # Calculate total pages
+    total_pages = math.ceil(total_records / limit)
+
+    # Apply pagination
+    employees = (
+        query
+        .order_by(EmployeeModel.id)
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total_records": total_records,
+        "total_pages": total_pages,
+        "current_page": page,
+        "page_size": limit,
+        "employees": employees
+    }
 # GET - Salary analysis
 @router.get("/salary-analysis")
 def salary_analysis(
@@ -161,3 +205,4 @@ def delete_employee(
     db.commit()
 
     return {"message": "Employee deleted successfully"}
+

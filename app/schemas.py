@@ -77,3 +77,13 @@ class UserLogin(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str
+
+# ==============================
+# EMPLOYEE PAGINATED RESPONSE SCHEMA
+# ==============================
+class EmployeePaginatedResponse(BaseModel):
+    total_records: int
+    total_pages: int
+    current_page: int
+    page_size: int
+    employees: list[EmployeeResponse]
