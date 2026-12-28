@@ -5,12 +5,11 @@ from pydantic import BaseModel, Field, ConfigDict
 # ==============================
 # EMPLOYEE SCHEMAS
 # ==============================
-
 class EmployeeCreate(BaseModel):
     name: str = Field(min_length=3, max_length=100)
     department: str = Field(min_length=2, max_length=100)
     salary: float = Field(gt=0)
-
+    DepartmentID: int
 
 class EmployeeResponse(BaseModel):
     id: int
@@ -87,3 +86,11 @@ class EmployeePaginatedResponse(BaseModel):
     current_page: int
     page_size: int
     employees: list[EmployeeResponse]
+
+# ==============================
+# EMPLOYEE V2 RESPONSE SCHEMA
+# ==============================
+
+class EmployeeV2Response(BaseModel):
+    employee_details: dict
+    job_information: dict

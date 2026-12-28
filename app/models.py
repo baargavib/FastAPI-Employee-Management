@@ -23,12 +23,20 @@ class EmployeeModel(Base):
     name = Column(String(100), nullable=False)
     department = Column(String(100), nullable=False)
     salary = Column(Numeric(10, 2), nullable=False)
+
+    DepartmentID = Column(
+        Integer,
+        ForeignKey("Departments.DepartmentID"),
+        nullable=False
+    )
+
+    department_info = relationship("DepartmentModel")
+
     user = relationship(
         "UserModel",
         back_populates="employee",
         uselist=False
     )
-
 user_roles = Table(
     "user_roles",
     Base.metadata,
